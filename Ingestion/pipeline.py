@@ -10,8 +10,8 @@ from dotenv import load_dotenv
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from Ingestion.extract import TABLES, connect_source, extract_table
-from Ingestion.load import connect_target, finish_run, initialise, load_table, start_run
+from Ingestion.ingest import extract_and_load_tables
+from Ingestion.load import connect_target, finish_run, initialise, start_run
 from Ingestion.transform import validate
 
 
@@ -23,11 +23,12 @@ def run(database):
         try:
             with target_connection:
                 target_connection.execute("BEGIN IMMEDIATE")
-                with closing(connect_source()) as source:
-                    for table in TABLES:
-                        with extract_table(source, table) as (columns, batches):
-                            counts[table] = load_table(target_connection, table, columns, batches)
-                counts.update(validate(target_connection))
+                # Extracts and loads data from Azure
+                extract_and_load_tables(target_connection, counts)
+                # Transforms the data
+                transform_results = validate(target_connection)
+                # updates summary results
+                counts.update(transform_results)
                 finish_run(target_connection, run_id, "succeeded", counts)
         except Exception as error:
             with target_connection:

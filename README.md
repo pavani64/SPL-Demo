@@ -26,7 +26,7 @@ Run the full refresh from the project root using `Ingestion.pipeline`, the comma
 python -m Ingestion.pipeline
 ```
 
-`Ingestion/ingest.py` provides a compatibility import path for `main` and `run`. `Ingestion/pipeline.py` handles command-line arguments, loads `.env`, and coordinates extraction, loading, and validation.
+`Ingestion/pipeline.py` handles command-line arguments, loads `.env`, and manages the refresh transaction and run status. It calls `Ingestion/ingest.py` to stream batches from Azure SQL into SQLite, then calls `Ingestion/transform.py` to validate the loaded data.
 
 Output defaults to `spl.sqlite` in the current directory. The command prints the run ID and counts on success and returns a nonzero exit code with an error on failure. Use `--output` to choose a different file. The account running the pipeline needs write access to the output directory and to the database file if it already exists.
 
