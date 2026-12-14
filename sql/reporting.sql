@@ -1,7 +1,3 @@
-BEGIN;
-
-
-
 -- Use the latest valid submission for each practice and extract date.
 CREATE VIEW IF NOT EXISTS latest_submission AS
 SELECT submission_id, practice_code, extract_date, submitted_at, row_count
@@ -32,5 +28,3 @@ WHERE p.opened_date <= :extract_date
         AND s.extract_date = :extract_date
   )
 ORDER BY p.practice_code; 
-
-COMMIT;
