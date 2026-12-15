@@ -32,19 +32,20 @@ Output defaults to `spl.sqlite` in the current directory. The command prints the
 
 ## Query the output
 
-Open the output with a SQLite client, for example `sqlite3 -readonly spl.sqlite`.
+Open the output with a SQLite client, for example `sqlite3 -readonly spl.sqlite`. If you supplied `--output`, open that file instead.
 
-
+- **Missing GP submissions**. Run the final `SELECT` in `sql/reporting.sql` with `:extract_date` set to the expected Sunday, for example `2022-01-16`. It lists practices that were open on that date and had no valid submission. This works even when every practice missed that week.
+- **SPL patient count**. The current reporting SQL does not include this report. It would need to apply the SPL eligibility rules to validated rows from the latest submissions and count distinct NHS numbers for the selected week.
 
 ## Design decisions and findings
 
 - **Extract**. `Ingestion/extract.py` reads explicit column lists in `sql/source/` using SELECT queries and bounded batches. The database account provided by the assessment is read-only.
 - **Load**. The source data is assumed to be small enough for a full refresh on each run. `Ingestion/load.py` follows a truncate-and-reload pattern using `DELETE FROM` without a `WHERE` clause, then inserts the current source rows. This picks up corrections to previous weeks and prevents rows from accumulating across reruns. The deletes, inserts, validation results and successful audit update commit together. A failed refresh rolls back to the previous snapshot and records counts for the tables it finished reading.
-- **Transform**. After loading, `Ingestion/transform.py` checks patient rows and GP submissions. It records patient row errors in `rejected_extract_row` and submission issues, such as row-count mismatches, in `submission_issue`. The raw data stays available for review.
+- **Transform**. After loading, `Ingestion/transform.py` checks patient rows and GP submissions, including NHS number format and checksum. It records patient row errors in `rejected_extract_row` and submission issues, such as row-count mismatches, in `submission_issue`. The raw data stays available for review.
 - **Resubmissions**. The latest receipt replaces the whole earlier submission for that practice and week. The highest submission ID breaks receipt timestamp ties. A declared row-count mismatch is flagged for review and the received rows still go through validation. Practice opening and closing dates are inclusive for submission coverage.
 - **Submission history**. The raw SQLite tables hold the latest successful snapshot. Earlier submissions remain visible while Azure SQL retains them. If Azure SQL deletes or overwrites a submission, the previous version disappears from SQLite on the next successful refresh. Preserving that history would require keeping submission versions and their extract rows in append-only history tables outside the full refresh.
 - **Observed data**. The local snapshot contained 161 submissions, two practice-weeks with repeat submissions, and one missing practice submission for 16 January. Of 21,318 received rows, 2,094 were rejected. There were 157 NHS number failures and 1,943 birth-date failures, with some rows failing both checks. The birth-date failures were concentrated in the 16 January extract.
-- **Production considerations**. The current snapshot traces the latest published figures. To reproduce previous publications after source corrections, retain immutable, access-controlled source snapshots and version published runs. Agree a reporting calendar with the service team to detect an entirely missing latest week, define which quality issues should block publication, and use a source-consistent snapshot if data can change during extraction.
+- **Production considerations**. To reproduce previous results after source corrections, retain immutable, access-controlled source snapshots and version published runs. Agree a reporting calendar with the service team to automate checks for missing weeks, define which quality issues should block publication, and use a source-consistent snapshot if data can change during extraction.
 
 ## Future extension: incremental loading
 
