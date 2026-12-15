@@ -35,7 +35,7 @@ Output defaults to `spl.sqlite` in the current directory. The command prints the
 Open the output with a SQLite client, for example `sqlite3 -readonly spl.sqlite`. If you supplied `--output`, open that file instead.
 
 - **Missing GP submissions**. Run the final `SELECT` in `sql/reporting.sql` with `:extract_date` set to the expected Sunday, for example `2022-01-16`. It lists practices that were open on that date and had no valid submission. This works even when every practice missed that week.
-- **SPL patient count**. The current reporting SQL does not include this report. It would need to apply the SPL eligibility rules to validated rows from the latest submissions and count distinct NHS numbers for the selected week.
+
 
 ## Design decisions and findings
 
